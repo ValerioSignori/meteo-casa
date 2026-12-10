@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temperatura esterna</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<style>
+:root{--bg:#0e131d;--card:#161d2b;--line:#243048;--txt:#e8edf6;--mut:#8b98b1;--warm:#ff8a4c;--cold:#4cb3ff;--hum:#8f7cff}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+main{max-width:1040px;margin:auto;padding:28px 16px 48px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+h1{margin:0;font-size:1.35rem;font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.wide{grid-column:1/-1}
+h2{margin:0 0 14px;font-size:.78rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.big{font-size:4.2rem;font-weight:700;line-height:1;letter-spacing:-.03em}
+.big small{font-size:1.6rem;font-weight:500;color:var(--mut)}
+.mut{color:var(--mut);font-size:.9rem}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.hi{color:var(--warm)}.lo{color:var(--cold)}
+.chart{position:relative;height:300px}
+.stale{color:#ffb84c}
+input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:.9rem;color-scheme:dark;text-transform:none;letter-spacing:0}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>🌡️ Temperatura esterna</h1><span class="mut" id="upd">caricamento…</span></header>
+
+  <section class="card">
+    <h2>Adesso</h2>
+    <div class="big" id="now">—</div>
+    <div class="row" style="margin-top:14px"><span class="mut">Umidità</span><b id="hum">—</b></div>
+    <div class="row"><span class="mut">Batteria sensore</span><b id="bat">—</b></div>
+  </section>
+
+  <section class="card">
+    <h2><span id="mmTitle">Oggi</span></h2>
+    <div class="row"><span class="mut">Massima</span><b class="hi" id="max">—</b></div>
+    <div class="row"><span class="mut">Minima</span><b class="lo" id="min">—</b></div>
+    <div class="row"><span class="mut">Escursione</span><b id="exc">—</b></div>
+    <div class="row"><span class="mut">Letture</span><b id="cnt">—</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Sole e luna</h2>
+    <div class="row"><span class="mut">☀️ Alba</span><b id="sunrise">—</b></div>
+    <div class="row"><span class="mut">🌇 Tramonto</span><b id="sunset">—</b></div>
+    <div class="row"><span class="mut">Durata del giorno</span><b id="daylen">—</b></div>
+    <div class="row"><span class="mut">🌙 Sorge / tramonta</span><b id="moon">—</b></div>
+    <div class="row"><span class="mut" id="phaseIcon">Fase</span><b id="phase">—</b></div>
+  </section>
+
+  <section class="card wide">
+    <h2><span>Andamento del giorno</span><input type="date" id="day" aria-label="Scegli il giorno"></h2>
+    <div class="chart"><canvas id="dayChart"></canvas></div>
+  </section>
+
+  <section class="card wide">
+    <h2><span>Storico minime e massime</span><span class="mut" style="text-transform:none;letter-spacing:0">clicca un giorno per aprirlo</span></h2>
+    <div class="chart"><canvas id="histChart"></canvas></div>
+  </section>
+</main>
+
+<script>
+// ← Coordinate di casa (Brescia) (servono per alba, tramonto e luna)
+const LAT = 45.5416, LON = 10.2118, TZ = 'Europe/Rome';
+
+const $ = id => document.getElementById(id);
+const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+const hm = d => d && !isNaN(d) ? d.toLocaleTimeString('it-IT', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) : '—';
+const deg = v => v == null ? '—' : v.toFixed(1) + ' °C';
+const get = f => fetch(`data/${f}?${Date.now()}`).then(r => r.ok ? r.json() : Promise.reject(f));
+const PHASES = [['🌑','Luna nuova'],['🌒','Luna crescente'],['🌓','Primo quarto'],['🌔','Gibbosa crescente'],
+                ['🌕','Luna piena'],['🌖','Gibbosa calante'],['🌗','Ultimo quarto'],['🌘','Luna calante']];
+
+Chart.defaults.color = '#8b98b1';
+Chart.defaults.borderColor = '#243048';
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+const fade = (rgb) => c => {
+  const { ctx, chartArea: a } = c.chart;
+  if (!a) return;
+  const g = ctx.createLinearGradient(0, a.top, 0, a.bottom);
+  g.addColorStop(0, `rgba(${rgb},.35)`); g.addColorStop(1, `rgba(${rgb},0)`);
+  return g;
+};
+const baseOpts = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+  plugins: { legend: { labels: { boxWidth: 12, usePointStyle: true } } } };
+let dayChart, histChart;
+
+async function loadNow() {
+  try {
+    const l = await get('latest.json');
+    const t = new Date(l.t * 1000), old = Date.now() - t > 30 * 60e3;
+    $('now').innerHTML = `${l.temperature.toFixed(1)}<small> °C</small>`;
+    $('hum').textContent = l.humidity + ' %';
+    $('bat').textContent = l.battery != null ? l.battery + ' %' : '—';
+    $('upd').textContent = `Aggiornato ${t.toLocaleString('it-IT', { timeZone: TZ, dateStyle: 'short', timeStyle: 'short' })}`;
+    $('upd').className = old ? 'stale' : 'mut';
+  } catch { $('upd').textContent = 'Nessun dato ancora disponibile'; }
+}
+
+function sunMoon(key) {
+  const d = new Date(key + 'T12:00:00');
+  const s = SunCalc.getTimes(d, LAT, LON);
+  $('sunrise').textContent = hm(s.sunrise);
+  $('sunset').textContent = hm(s.sunset);
+  const min = Math.round((s.sunset - s.sunrise) / 60e3);
+  $('daylen').textContent = isNaN(min) ? '—' : `${Math.floor(min / 60)} h ${min % 60} min`;
+  const m = SunCalc.getMoonTimes(new Date(key + 'T00:00:00'), LAT, LON);
+  $('moon').textContent = `${hm(m.rise)} / ${hm(m.set)}`;
+  const ill = SunCalc.getMoonIllumination(d);
+  const [icon, name] = PHASES[Math.round(ill.phase * 8) % 8];
+  $('phaseIcon').textContent = icon + ' Fase';
+  $('phase').textContent = `${name} · ${Math.round(ill.fraction * 100)} %`;
+}
+
+async function showDay(key) {
+  const today = key === dayKey(new Date());
+  $('mmTitle').textContent = today ? 'Oggi' : new Date(key + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  sunMoon(key);
+  const pts = await get(key + '.json').catch(() => []);
+  let hi = pts[0], lo = pts[0];
+  for (const p of pts) { if (p[1] > hi[1]) hi = p; if (p[1] < lo[1]) lo = p; }
+  const at = p => p ? ` · ${hm(new Date(p[0] * 1000))}` : '';
+  $('max').textContent = hi ? deg(hi[1]) + at(hi) : '—';
+  $('min').textContent = lo ? deg(lo[1]) + at(lo) : '—';
+  $('exc').textContent = hi ? (hi[1] - lo[1]).toFixed(1) + ' °C' : '—';
+  $('cnt').textContent = pts.length || 'nessuna';
+
+  dayChart?.destroy();
+  dayChart = new Chart($('dayChart'), {
+    type: 'line',
+    data: {
+      labels: pts.map(p => hm(new Date(p[0] * 1000))),
+      datasets: [
+        { label: 'Temperatura °C', data: pts.map(p => p[1]), borderColor: '#ff8a4c', backgroundColor: fade('255,138,76'),
+          fill: true, tension: .35, pointRadius: 0, borderWidth: 2.5, yAxisID: 'y' },
+        { label: 'Umidità %', data: pts.map(p => p[2]), borderColor: '#8f7cff', borderDash: [4, 4],
+          tension: .35, pointRadius: 0, borderWidth: 1.5, yAxisID: 'h' },
+      ],
+    },
+    options: { ...baseOpts, scales: {
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
+      y: { ticks: { callback: v => v + '°' } },
+      h: { position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + '%' } },
+    } },
+  });
+}
+
+async function loadHistory() {
+  const daily = await get('daily.json').catch(() => ({}));
+  const keys = Object.keys(daily).sort().slice(-90); // ultimi 90 giorni
+  const lab = k => new Date(k + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  histChart?.destroy();
+  histChart = new Chart($('histChart'), {
+    type: 'line',
+    data: {
+      labels: keys.map(lab),
+      datasets: [
+        { label: 'Massima', data: keys.map(k => daily[k].max), borderColor: '#ff8a4c', backgroundColor: '#ff8a4c', tension: .3, pointRadius: 3 },
+        { label: 'Minima', data: keys.map(k => daily[k].min), borderColor: '#4cb3ff', backgroundColor: '#4cb3ff', tension: .3, pointRadius: 3 },
+      ],
+    },
+    options: { ...baseOpts,
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => v + '°' } } },
+      onClick: (_, els) => { if (els.length) { $('day').value = keys[els[0].index]; showDay($('day').value); $('day').scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+    },
+  });
+}
+
+const todayKey = dayKey(new Date());
+$('day').value = $('day').max = todayKey;
+$('day').addEventListener('change', e => e.target.value && showDay(e.target.value));
+loadNow(); showDay(todayKey); loadHistory();
+setInterval(() => {
+  loadNow(); loadHistory();
+  if ($('day').value === dayKey(new Date())) showDay($('day').value);
+}, 5 * 60e3);
+</script>
+</body>
+</html>
