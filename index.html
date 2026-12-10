@@ -155,20 +155,20 @@ async function showDay(key) {
 
 async function loadHistory() {
   const daily = await get('daily.json').catch(() => ({}));
-  const keys = Object.keys(daily).sort().slice(-90); // ultimi 90 giorni
-  const lab = k => new Date(k + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  const keys = Object.keys(daily).sort();
+  const lab = k => new Date(k + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' });
   histChart?.destroy();
   histChart = new Chart($('histChart'), {
     type: 'line',
     data: {
       labels: keys.map(lab),
       datasets: [
-        { label: 'Massima', data: keys.map(k => daily[k].max), borderColor: '#ff8a4c', backgroundColor: '#ff8a4c', tension: .3, pointRadius: 3 },
-        { label: 'Minima', data: keys.map(k => daily[k].min), borderColor: '#4cb3ff', backgroundColor: '#4cb3ff', tension: .3, pointRadius: 3 },
+        { label: 'Massima', data: keys.map(k => daily[k].max), borderColor: '#ff8a4c', backgroundColor: '#ff8a4c', tension: .3, pointRadius: keys.length > 60 ? 0 : 3, pointHitRadius: 6, borderWidth: 1.5 },
+        { label: 'Minima', data: keys.map(k => daily[k].min), borderColor: '#4cb3ff', backgroundColor: '#4cb3ff', tension: .3, pointRadius: keys.length > 60 ? 0 : 3, pointHitRadius: 6, borderWidth: 1.5 },
       ],
     },
     options: { ...baseOpts,
-      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => +v.toFixed(1) + '°' } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } }, y: { ticks: { callback: v => +v.toFixed(1) + '°' } } },
       onClick: (_, els) => { if (els.length) { $('day').value = keys[els[0].index]; showDay($('day').value); $('day').scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
     },
   });
