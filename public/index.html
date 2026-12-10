@@ -76,6 +76,11 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
   </section>
 
   <section class="card wide">
+    <h2><span>Temperatura media mensile</span><span class="mut" style="text-transform:none;letter-spacing:0">un anno per linea</span></h2>
+    <div class="chart"><canvas id="avgChart"></canvas></div>
+  </section>
+
+  <section class="card wide">
     <h2><span>Storico minime e massime</span><span class="mut" style="text-transform:none;letter-spacing:0">clicca un giorno per aprirlo</span></h2>
     <div class="chart"><canvas id="histChart"></canvas></div>
   </section>
@@ -106,7 +111,8 @@ const fade = (rgb) => c => {
 };
 const baseOpts = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
   plugins: { legend: { labels: { boxWidth: 12, usePointStyle: true } } } };
-let dayChart, histChart, monthChart, daily = {};
+let dayChart, histChart, monthChart, avgChart, daily = {};
+const YEAR_COLORS = ['#ffd166', '#a78bfa', '#34d399', '#f472b6', '#94a3b8'];
 
 async function loadNow() {
   try {
@@ -171,7 +177,7 @@ async function showDay(key) {
 
 async function loadHistory() {
   daily = await get('daily.json').catch(() => daily);
-  fillYears(); showMonths();
+  fillYears(); showMonths(); showAvg();
   const keys = Object.keys(daily).sort();
   const lab = k => new Date(k + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' });
   histChart?.destroy();
@@ -216,6 +222,29 @@ function showMonths() {
     ] },
     options: { ...baseOpts,
       plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.raw.toFixed(1)} °C (${sum[c.dataIndex].n} giorni)` } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => +v.toFixed(1) + '°' } } } },
+  });
+}
+
+// media mensile = media delle temperature medie giornaliere del mese, una linea per anno
+function showAvg() {
+  const byYear = {};
+  for (const [k, v] of Object.entries(daily)) {
+    if (v.avg == null) continue;
+    const m = ((byYear[k.slice(0, 4)] ??= MESI.map(() => ({ s: 0, n: 0 }))))[+k.slice(5, 7) - 1];
+    m.s += v.avg; m.n++;
+  }
+  const years = Object.keys(byYear).sort().reverse();
+  avgChart?.destroy();
+  avgChart = new Chart($('avgChart'), {
+    type: 'line',
+    data: { labels: MESI, datasets: years.map((y, i) => ({
+      label: y, data: byYear[y].map(m => m.n ? +(m.s / m.n).toFixed(1) : null),
+      borderColor: YEAR_COLORS[i % YEAR_COLORS.length], backgroundColor: YEAR_COLORS[i % YEAR_COLORS.length],
+      borderWidth: i ? 2 : 3, tension: .35, pointRadius: 4, pointHoverRadius: 6,
+    })) },
+    options: { ...baseOpts,
+      plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.raw.toFixed(1)} °C` } } },
       scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => +v.toFixed(1) + '°' } } } },
   });
 }
