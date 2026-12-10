@@ -1,0 +1,46 @@
+name: Leggi sensore e pubblica
+on:
+  schedule:
+    - cron: '*/10 * * * *' # GitHub può ritardare di qualche minuto
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['data/**']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sensore
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leggi sensore
+        if: github.event_name != 'push'
+        run: node fetch.mjs
+        env:
+          SWITCHBOT_TOKEN: ${{ secrets.SWITCHBOT_TOKEN }}
+          SWITCHBOT_SECRET: ${{ secrets.SWITCHBOT_SECRET }}
+          DEVICE_ID: ${{ secrets.DEVICE_ID }}
+
+      - name: Salva storico
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "sensore-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "lettura $(date -u +%FT%TZ)" || exit 0
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
