@@ -67,14 +67,14 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
   </section>
 
   <section class="card wide">
-    <h2><span>Confronto con Salò centro · lago, 82 m</span><span class="mut" id="stUpd" style="text-transform:none;letter-spacing:0"></span></h2>
+    <h2><span>Confronto con la stazione in collina</span><span class="mut" id="stUpd" style="text-transform:none;letter-spacing:0"></span></h2>
     <div class="cmp">
       <div class="nowline"><img class="ic" src="icons/thermometer-celsius.svg" alt=""><div class="big" id="stNow">—</div></div>
-      <div><div class="mut">Differenza collina − centro</div><div class="diff" id="stDiff">—</div></div>
+      <div><div class="mut">Differenza centro − collina</div><div class="diff" id="stDiff">—</div></div>
       <div>
-        <div class="row"><span class="mut"><img class="ic" src="icons/humidity.svg" alt="">Umidità centro</span><b id="stHum">—</b></div>
-        <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Massima centro</span><b class="hi" id="stMax">—</b></div>
-        <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Minima centro</span><b class="lo" id="stMin">—</b></div>
+        <div class="row"><span class="mut"><img class="ic" src="icons/humidity.svg" alt="">Umidità collina</span><b id="stHum">—</b></div>
+        <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Massima collina</span><b class="hi" id="stMax">—</b></div>
+        <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Minima collina</span><b class="lo" id="stMin">—</b></div>
       </div>
     </div>
     <div class="mut src">Dati della stazione di Salò (Davide Franchini) pubblicati da <a href="https://meteopassione.com/stazioni/salo-lago-di-garda" target="_blank" rel="noopener">Meteopassione</a>, letti ogni 10 minuti.</div>
@@ -207,11 +207,11 @@ async function showDay(key) {
     type: 'line',
     data: {
       datasets: [
-        { label: 'Collina °C', data: pts.map(p => ({ x: p[0] * 1000, y: p[1] })), borderColor: '#ff8a4c', backgroundColor: fade('255,138,76'),
+        { label: 'Centro °C', data: pts.map(p => ({ x: p[0] * 1000, y: p[1] })), borderColor: '#ff8a4c', backgroundColor: fade('255,138,76'),
           fill: true, tension: .35, pointRadius: pts.length < 30 ? 3 : 0, borderWidth: 2.5, yAxisID: 'y' },
-        { label: 'Centro (lago) °C', data: spts.map(p => ({ x: p[0] * 1000, y: p[1] })), borderColor: '#2dd4bf',
+        { label: 'Collina °C', data: spts.map(p => ({ x: p[0] * 1000, y: p[1] })), borderColor: '#2dd4bf',
           tension: .35, pointRadius: 0, borderWidth: 2, yAxisID: 'y' },
-        { label: 'Umidità collina %', data: pts.map(p => ({ x: p[0] * 1000, y: p[2] })), borderColor: '#8f7cff', borderDash: [4, 4],
+        { label: 'Umidità centro %', data: pts.map(p => ({ x: p[0] * 1000, y: p[2] })), borderColor: '#8f7cff', borderDash: [4, 4],
           tension: .35, pointRadius: 0, borderWidth: 1.5, yAxisID: 'h' },
       ],
     },

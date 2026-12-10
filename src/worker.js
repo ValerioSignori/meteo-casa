@@ -55,7 +55,7 @@ export default {
   },
 
   // Solo /api/* arriva qui: il resto (index.html) lo servono gli asset statici.
-  // /api/... = sensore SwitchBot (collina), /api/station/... = stazione Meteopassione (centro, lago)
+  // /api/... = sensore SwitchBot (centro), /api/station/... = stazione Meteopassione (collina)
   async fetch(req, env) {
     const m = new URL(req.url).pathname.match(/^\/api\/(station\/)?(latest|daily|\d{4}-\d{2}-\d{2})\.json$/);
     if (!m) return new Response('non trovato', { status: 404 });

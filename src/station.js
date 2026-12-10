@@ -1,4 +1,4 @@
-// Stazione Meteopassione di Salò (lago, 82 m): la pagina contiene le ultime 24 ore ogni 5 minuti.
+// Stazione Meteopassione di Salò (collina): la pagina contiene le ultime 24 ore ogni 5 minuti.
 export const STATION_URL = 'https://meteopassione.com/stazioni/salo-lago-di-garda';
 
 // "10-12-2026 18:55" (ora italiana) -> secondi epoch
