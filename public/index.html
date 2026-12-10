@@ -28,6 +28,7 @@ h2{margin:0 0 14px;font-size:.78rem;font-weight:600;color:var(--mut);text-transf
 .cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 28px;align-items:center}
 .cmp .big{font-size:3rem}
 .diff{font-size:1.6rem;font-weight:700}
+.rec{text-align:right}.rec small{display:block;font-size:.78rem}
 .src{margin-top:10px;font-size:.8rem}.src a{color:var(--mut)}
 .ic{width:34px;height:34px;flex:none;margin:-6px 6px -6px -6px}
 span.ic{display:inline-block}
@@ -46,13 +47,23 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
   <header><h1><img class="ic" src="icons/clear-day.svg" alt="">Meteo Salò<small>Lago di Garda</small></h1><span class="mut" id="upd">caricamento…</span></header>
 
   <section class="card">
-    <h2>Temperatura</h2>
+    <h2><span>Temperatura</span><span class="mut" style="text-transform:none;letter-spacing:0" id="mmTitle">oggi</span></h2>
     <div class="nowline"><img class="ic" src="icons/thermometer-celsius.svg" alt=""><div class="big" id="now">—</div></div>
+    <div style="margin-top:12px">
+    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Massima</span><b class="hi" id="max">—</b></div>
+    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Minima</span><b class="lo" id="min">—</b></div>
+    <div class="row"><span class="mut"><span class="ic"></span>Escursione</span><b id="exc">—</b></div>
+    </div>
   </section>
 
   <section class="card">
-    <h2>Umidità</h2>
+    <h2><span>Umidità</span><span class="mut" style="text-transform:none;letter-spacing:0" id="hmTitle">oggi</span></h2>
     <div class="nowline"><img class="ic" src="icons/humidity.svg" alt=""><div class="big" id="hum">—</div></div>
+    <div style="margin-top:12px">
+    <div class="row"><span class="mut"><img class="ic" src="icons/raindrop.svg" alt="">Massima</span><b class="hi" id="hmax">—</b></div>
+    <div class="row"><span class="mut"><img class="ic" src="icons/raindrop.svg" alt="">Minima</span><b class="lo" id="hmin">—</b></div>
+    <div class="row"><span class="mut"><span class="ic"></span>Escursione</span><b id="hexc">—</b></div>
+    </div>
   </section>
 
   <section class="card wide">
@@ -70,13 +81,6 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
   </section>
 
   <section class="card">
-    <h2><span id="mmTitle">Oggi</span></h2>
-    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Massima</span><b class="hi" id="max">—</b></div>
-    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Minima</span><b class="lo" id="min">—</b></div>
-    <div class="row"><span class="mut"><span class="ic"></span>Escursione</span><b id="exc">—</b></div>
-  </section>
-
-  <section class="card">
     <h2>Sole e luna</h2>
     <div class="row"><span class="mut"><img class="ic" src="icons/sunrise.svg" alt="">Alba</span><b id="sunrise">—</b></div>
     <div class="row"><span class="mut"><img class="ic" src="icons/sunset.svg" alt="">Tramonto</span><b id="sunset">—</b></div>
@@ -84,6 +88,14 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
     <div class="row"><span class="mut"><img class="ic" src="icons/moonrise.svg" alt="">Luna sorge</span><b id="moonrise">—</b></div>
     <div class="row"><span class="mut"><img class="ic" src="icons/moonset.svg" alt="">Luna tramonta</span><b id="moonset">—</b></div>
     <div class="row"><span class="mut"><img class="ic" id="phaseIcon" src="icons/moon-full.svg" alt="">Fase lunare</span><b id="phase">—</b></div>
+  </section>
+
+  <section class="card">
+    <h2><span>Record</span><select id="recYear" aria-label="Scegli l'anno dei record"></select></h2>
+    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Più alta</span><span class="rec"><b class="hi" id="recHi">—</b><small class="mut" id="recHiWhen"></small></span></div>
+    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Più bassa</span><span class="rec"><b class="lo" id="recLo">—</b><small class="mut" id="recLoWhen"></small></span></div>
+    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Minima più alta</span><b id="recHiMin">—</b></div>
+    <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Massima più bassa</span><b id="recLoMax">—</b></div>
   </section>
 
   <section class="card wide">
@@ -101,10 +113,6 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
     <div class="chart"><canvas id="avgChart"></canvas></div>
   </section>
 
-  <section class="card wide">
-    <h2><span>Storico minime e massime</span><span class="mut" style="text-transform:none;letter-spacing:0">clicca un giorno per aprirlo</span></h2>
-    <div class="chart"><canvas id="histChart"></canvas></div>
-  </section>
 </main>
 
 <script>
@@ -132,7 +140,7 @@ const fade = (rgb) => c => {
 };
 const baseOpts = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
   plugins: { legend: { labels: { boxWidth: 12, usePointStyle: true } } } };
-let dayChart, histChart, monthChart, avgChart, daily = {};
+let dayChart, monthChart, avgChart, daily = {};
 const YEAR_COLORS = ['#ffd166', '#a78bfa', '#34d399', '#f472b6', '#94a3b8'];
 
 async function loadNow() {
@@ -175,7 +183,7 @@ function sunMoon(key) {
 
 async function showDay(key) {
   const today = key === dayKey(new Date());
-  $('mmTitle').textContent = today ? 'Oggi' : new Date(key + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('mmTitle').textContent = today ? 'oggi' : new Date(key + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
   sunMoon(key);
   const [pts, spts] = await Promise.all([get(key + '.json').catch(() => []), get(`station/${key}.json`).catch(() => [])]);
   const sTemps = spts.map(p => p[1]);
@@ -187,6 +195,12 @@ async function showDay(key) {
   $('max').textContent = hi ? deg(hi[1]) + at(hi) : '—';
   $('min').textContent = lo ? deg(lo[1]) + at(lo) : '—';
   $('exc').textContent = hi ? (hi[1] - lo[1]).toFixed(1) + ' °C' : '—';
+  let hh = pts[0], hl = pts[0];
+  for (const p of pts) { if (p[2] > hh[2]) hh = p; if (p[2] < hl[2]) hl = p; }
+  $('hmax').textContent = hh ? Math.round(hh[2]) + ' %' + at(hh) : '—';
+  $('hmin').textContent = hl ? Math.round(hl[2]) + ' %' + at(hl) : '—';
+  $('hexc').textContent = hh ? Math.round(hh[2] - hl[2]) + ' %' : '—';
+  $('hmTitle').textContent = today ? 'oggi' : new Date(key + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 
   dayChart?.destroy();
   dayChart = new Chart($('dayChart'), {
@@ -213,24 +227,7 @@ async function showDay(key) {
 
 async function loadHistory() {
   daily = await get('daily.json').catch(() => daily);
-  fillYears(); showMonths(); showAvg();
-  const keys = Object.keys(daily).sort();
-  const lab = k => new Date(k + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' });
-  histChart?.destroy();
-  histChart = new Chart($('histChart'), {
-    type: 'line',
-    data: {
-      labels: keys.map(lab),
-      datasets: [
-        { label: 'Massima', data: keys.map(k => daily[k].max), borderColor: '#ff8a4c', backgroundColor: '#ff8a4c', tension: .3, pointRadius: keys.length > 60 ? 0 : 3, pointHitRadius: 6, borderWidth: 1.5 },
-        { label: 'Minima', data: keys.map(k => daily[k].min), borderColor: '#4cb3ff', backgroundColor: '#4cb3ff', tension: .3, pointRadius: keys.length > 60 ? 0 : 3, pointHitRadius: 6, borderWidth: 1.5 },
-      ],
-    },
-    options: { ...baseOpts,
-      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } }, y: { ticks: { callback: v => +v.toFixed(1) + '°' } } },
-      onClick: (_, els) => { if (els.length) { $('day').value = keys[els[0].index]; showDay($('day').value); $('day').scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
-    },
-  });
+  fillYears(); showMonths(); showAvg(); showRecords();
 }
 
 function fillYears() {
@@ -285,7 +282,31 @@ function showAvg() {
   });
 }
 
+// record dell'anno scelto (o di sempre) dalle minime/massime giornaliere; l'ora si cerca nelle letture di quel giorno
+const dayCache = new Map();
+const dayPts = k => k === dayKey(new Date()) ? get(k + '.json').catch(() => []) : dayCache.get(k) ?? dayCache.set(k, get(k + '.json').catch(() => [])).get(k);
+async function showRecords() {
+  const sel = $('recYear'), cur = sel.value || 'tutti';
+  const years = [...new Set(Object.keys(daily).map(k => k.slice(0, 4)))].sort().reverse();
+  sel.innerHTML = ['<option value="tutti">Tutti</option>', ...years.map(y => `<option>${y}</option>`)].join('');
+  sel.value = cur === 'tutti' || years.includes(cur) ? cur : 'tutti';
+  const keys = Object.keys(daily).filter(k => sel.value === 'tutti' || k.startsWith(sel.value));
+  if (!keys.length) return;
+  const best = (field, cmp) => keys.reduce((a, k) => cmp(daily[k][field], daily[a][field]) ? k : a);
+  const kHi = best('max', (a, b) => a > b), kLo = best('min', (a, b) => a < b);
+  const kHiMin = best('min', (a, b) => a > b), kLoMax = best('max', (a, b) => a < b);
+  const date = k => new Date(k + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('recHi').textContent = deg(daily[kHi].max);
+  $('recLo').textContent = deg(daily[kLo].min);
+  $('recHiMin').textContent = `${deg(daily[kHiMin].min)} · ${date(kHiMin)}`;
+  $('recLoMax').textContent = `${deg(daily[kLoMax].max)} · ${date(kLoMax)}`;
+  const when = async (k, v) => { const p = (await dayPts(k)).find(p => p[1] === v); return date(k) + (p ? ' alle ' + hm(new Date(p[0] * 1000)) : ''); };
+  $('recHiWhen').textContent = await when(kHi, daily[kHi].max);
+  $('recLoWhen').textContent = await when(kLo, daily[kLo].min);
+}
+
 const todayKey = dayKey(new Date());
+$('recYear').addEventListener('change', showRecords);
 $('year').addEventListener('change', showMonths);
 $('day').value = $('day').max = todayKey;
 $('day').addEventListener('change', e => e.target.value && showDay(e.target.value));
