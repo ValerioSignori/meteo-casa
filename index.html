@@ -140,14 +140,14 @@ async function showDay(key) {
       labels: pts.map(p => hm(new Date(p[0] * 1000))),
       datasets: [
         { label: 'Temperatura °C', data: pts.map(p => p[1]), borderColor: '#ff8a4c', backgroundColor: fade('255,138,76'),
-          fill: true, tension: .35, pointRadius: 0, borderWidth: 2.5, yAxisID: 'y' },
+          fill: true, tension: .35, pointRadius: pts.length < 30 ? 3 : 0, borderWidth: 2.5, yAxisID: 'y' },
         { label: 'Umidità %', data: pts.map(p => p[2]), borderColor: '#8f7cff', borderDash: [4, 4],
           tension: .35, pointRadius: 0, borderWidth: 1.5, yAxisID: 'h' },
       ],
     },
     options: { ...baseOpts, scales: {
       x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
-      y: { ticks: { callback: v => v + '°' } },
+      y: { ticks: { callback: v => +v.toFixed(1) + '°' } },
       h: { position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + '%' } },
     } },
   });
@@ -168,7 +168,7 @@ async function loadHistory() {
       ],
     },
     options: { ...baseOpts,
-      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => v + '°' } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => +v.toFixed(1) + '°' } } },
       onClick: (_, els) => { if (els.length) { $('day').value = keys[els[0].index]; showDay($('day').value); $('day').scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
     },
   });
