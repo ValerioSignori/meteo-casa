@@ -181,7 +181,7 @@ loadNow(); showDay(todayKey); loadHistory();
 setInterval(() => {
   loadNow(); loadHistory();
   if ($('day').value === dayKey(new Date())) showDay($('day').value);
-}, 5 * 60e3);
+}, 2 * 60e3);
 </script>
 </body>
 </html>

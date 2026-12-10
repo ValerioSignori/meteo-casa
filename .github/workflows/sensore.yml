@@ -1,7 +1,7 @@
 name: Leggi sensore e pubblica
 on:
   schedule:
-    - cron: '*/10 * * * *' # GitHub può ritardare di qualche minuto
+    - cron: '*/5 * * * *' # GitHub può ritardare di qualche minuto
   workflow_dispatch:
   push:
     branches: [main]
