@@ -75,7 +75,7 @@ const $ = id => document.getElementById(id);
 const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
 const hm = d => d && !isNaN(d) ? d.toLocaleTimeString('it-IT', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) : '—';
 const deg = v => v == null ? '—' : v.toFixed(1) + ' °C';
-const get = f => fetch(`data/${f}?${Date.now()}`).then(r => r.ok ? r.json() : Promise.reject(f));
+const get = f => fetch(`api/${f}`).then(r => r.ok ? r.json() : Promise.reject(f));
 const PHASES = [['🌑','Luna nuova'],['🌒','Luna crescente'],['🌓','Primo quarto'],['🌔','Gibbosa crescente'],
                 ['🌕','Luna piena'],['🌖','Gibbosa calante'],['🌗','Ultimo quarto'],['🌘','Luna calante']];
 
@@ -96,7 +96,7 @@ let dayChart, histChart;
 async function loadNow() {
   try {
     const l = await get('latest.json');
-    const t = new Date(l.t * 1000), old = Date.now() - t > 30 * 60e3;
+    const t = new Date(l.t * 1000), old = Date.now() - t > 10 * 60e3;
     $('now').innerHTML = `${l.temperature.toFixed(1)}<small> °C</small>`;
     $('hum').textContent = l.humidity + ' %';
     $('bat').textContent = l.battery != null ? l.battery + ' %' : '—';
@@ -181,7 +181,7 @@ loadNow(); showDay(todayKey); loadHistory();
 setInterval(() => {
   loadNow(); loadHistory();
   if ($('day').value === dayKey(new Date())) showDay($('day').value);
-}, 2 * 60e3);
+}, 60e3);
 </script>
 </body>
 </html>
