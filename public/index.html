@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Temperatura esterna</title>
+<title>Meteo Salò</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
 <style>
 :root{--bg:#0e131d;--card:#161d2b;--line:#243048;--txt:#e8edf6;--mut:#8b98b1;--warm:#ff8a4c;--cold:#4cb3ff;--hum:#8f7cff}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
-main{max-width:1040px;margin:auto;padding:28px 16px 48px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+main{max-width:1040px;margin:auto;padding:28px 16px 48px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
 header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
 h1{margin:0;font-size:1.35rem;font-weight:650}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
@@ -32,19 +32,23 @@ h1{display:flex;align-items:center}
 h1 .ic{width:46px;height:46px;margin:-8px 4px -8px -10px}
 .nowline{display:flex;align-items:center;gap:4px}
 .nowline .ic{width:84px;height:84px;margin:-10px 0 -10px -18px}
+h1 small{font-size:.85rem;font-weight:400;color:var(--mut);margin-left:10px}
 select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:.9rem;color-scheme:dark}
 input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:.9rem;color-scheme:dark;text-transform:none;letter-spacing:0}
 </style>
 </head>
 <body>
 <main>
-  <header><h1><img class="ic" src="icons/thermometer-celsius.svg" alt="">Temperatura esterna</h1><span class="mut" id="upd">caricamento…</span></header>
+  <header><h1><img class="ic" src="icons/clear-day.svg" alt="">Meteo Salò<small>Lago di Garda</small></h1><span class="mut" id="upd">caricamento…</span></header>
 
   <section class="card">
-    <h2>Adesso</h2>
+    <h2>Temperatura</h2>
     <div class="nowline"><img class="ic" src="icons/thermometer-celsius.svg" alt=""><div class="big" id="now">—</div></div>
-    <div class="row" style="margin-top:14px"><span class="mut"><img class="ic" src="icons/humidity.svg" alt="">Umidità</span><b id="hum">—</b></div>
-    <div class="row"><span class="mut"><span class="ic"></span>Batteria sensore</span><b id="bat">—</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Umidità</h2>
+    <div class="nowline"><img class="ic" src="icons/humidity.svg" alt=""><div class="big" id="hum">—</div></div>
   </section>
 
   <section class="card">
@@ -52,7 +56,6 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
     <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Massima</span><b class="hi" id="max">—</b></div>
     <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Minima</span><b class="lo" id="min">—</b></div>
     <div class="row"><span class="mut"><span class="ic"></span>Escursione</span><b id="exc">—</b></div>
-    <div class="row"><span class="mut"><span class="ic"></span>Letture</span><b id="cnt">—</b></div>
   </section>
 
   <section class="card">
@@ -87,8 +90,8 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
 </main>
 
 <script>
-// ← Coordinate di casa (Brescia) (servono per alba, tramonto e luna)
-const LAT = 45.5416, LON = 10.2118, TZ = 'Europe/Rome';
+// ← Coordinate di Salò (servono per alba, tramonto e luna)
+const LAT = 45.6066, LON = 10.5206, TZ = 'Europe/Rome';
 
 const $ = id => document.getElementById(id);
 const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
@@ -119,8 +122,7 @@ async function loadNow() {
     const l = await get('latest.json');
     const t = new Date(l.t * 1000), old = Date.now() - t > 10 * 60e3;
     $('now').innerHTML = `${l.temperature.toFixed(1)}<small> °C</small>`;
-    $('hum').textContent = l.humidity + ' %';
-    $('bat').textContent = l.battery != null ? l.battery + ' %' : '—';
+    $('hum').innerHTML = `${Math.round(l.humidity)}<small> %</small>`;
     $('upd').textContent = `Aggiornato ${t.toLocaleString('it-IT', { timeZone: TZ, dateStyle: 'short', timeStyle: 'short' })}`;
     $('upd').className = old ? 'stale' : 'mut';
   } catch { $('upd').textContent = 'Nessun dato ancora disponibile'; }
@@ -153,7 +155,6 @@ async function showDay(key) {
   $('max').textContent = hi ? deg(hi[1]) + at(hi) : '—';
   $('min').textContent = lo ? deg(lo[1]) + at(lo) : '—';
   $('exc').textContent = hi ? (hi[1] - lo[1]).toFixed(1) + ' °C' : '—';
-  $('cnt').textContent = pts.length || 'nessuna';
 
   dayChart?.destroy();
   dayChart = new Chart($('dayChart'), {
