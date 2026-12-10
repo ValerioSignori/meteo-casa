@@ -25,6 +25,10 @@ h2{margin:0 0 14px;font-size:.78rem;font-weight:600;color:var(--mut);text-transf
 .hi{color:var(--warm)}.lo{color:var(--cold)}
 .chart{position:relative;height:300px}
 .stale{color:#ffb84c}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 28px;align-items:center}
+.cmp .big{font-size:3rem}
+.diff{font-size:1.6rem;font-weight:700}
+.src{margin-top:10px;font-size:.8rem}.src a{color:var(--mut)}
 .ic{width:34px;height:34px;flex:none;margin:-6px 6px -6px -6px}
 span.ic{display:inline-block}
 .row .mut{display:flex;align-items:center}
@@ -49,6 +53,20 @@ input[type=date]{background:var(--bg);color:var(--txt);border:1px solid var(--li
   <section class="card">
     <h2>Umidità</h2>
     <div class="nowline"><img class="ic" src="icons/humidity.svg" alt=""><div class="big" id="hum">—</div></div>
+  </section>
+
+  <section class="card wide">
+    <h2><span>Confronto con Salò centro · lago, 82 m</span><span class="mut" id="stUpd" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="cmp">
+      <div class="nowline"><img class="ic" src="icons/thermometer-celsius.svg" alt=""><div class="big" id="stNow">—</div></div>
+      <div><div class="mut">Differenza collina − centro</div><div class="diff" id="stDiff">—</div></div>
+      <div>
+        <div class="row"><span class="mut"><img class="ic" src="icons/humidity.svg" alt="">Umidità centro</span><b id="stHum">—</b></div>
+        <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-warmer.svg" alt="">Massima centro</span><b class="hi" id="stMax">—</b></div>
+        <div class="row"><span class="mut"><img class="ic" src="icons/thermometer-colder.svg" alt="">Minima centro</span><b class="lo" id="stMin">—</b></div>
+      </div>
+    </div>
+    <div class="mut src">Dati della stazione di Salò (Davide Franchini) pubblicati da <a href="https://meteopassione.com/stazioni/salo-lago-di-garda" target="_blank" rel="noopener">Meteopassione</a>, letti ogni 10 minuti.</div>
   </section>
 
   <section class="card">
@@ -118,8 +136,19 @@ let dayChart, histChart, monthChart, avgChart, daily = {};
 const YEAR_COLORS = ['#ffd166', '#a78bfa', '#34d399', '#f472b6', '#94a3b8'];
 
 async function loadNow() {
+  const [l, st] = await Promise.all([get('latest.json').catch(() => null), get('station/latest.json').catch(() => null)]);
+  if (st) {
+    $('stNow').innerHTML = `${st.temperature.toFixed(1)}<small> °C</small>`;
+    $('stHum').textContent = Math.round(st.humidity) + ' %';
+    $('stUpd').textContent = 'agg. ' + hm(new Date(st.t * 1000));
+    if (l) {
+      const d = l.temperature - st.temperature;
+      $('stDiff').textContent = `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} °C`;
+      $('stDiff').className = 'diff ' + (d >= 0 ? 'hi' : 'lo');
+    }
+  }
   try {
-    const l = await get('latest.json');
+    if (!l) throw 0;
     const t = new Date(l.t * 1000), old = Date.now() - t > 10 * 60e3;
     $('now').innerHTML = `${l.temperature.toFixed(1)}<small> °C</small>`;
     $('hum').innerHTML = `${Math.round(l.humidity)}<small> %</small>`;
@@ -148,7 +177,10 @@ async function showDay(key) {
   const today = key === dayKey(new Date());
   $('mmTitle').textContent = today ? 'Oggi' : new Date(key + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   sunMoon(key);
-  const pts = await get(key + '.json').catch(() => []);
+  const [pts, spts] = await Promise.all([get(key + '.json').catch(() => []), get(`station/${key}.json`).catch(() => [])]);
+  const sTemps = spts.map(p => p[1]);
+  $('stMax').textContent = spts.length ? deg(Math.max(...sTemps)) : '—';
+  $('stMin').textContent = spts.length ? deg(Math.min(...sTemps)) : '—';
   let hi = pts[0], lo = pts[0];
   for (const p of pts) { if (p[1] > hi[1]) hi = p; if (p[1] < lo[1]) lo = p; }
   const at = p => p ? ` · ${hm(new Date(p[0] * 1000))}` : '';
@@ -160,16 +192,19 @@ async function showDay(key) {
   dayChart = new Chart($('dayChart'), {
     type: 'line',
     data: {
-      labels: pts.map(p => hm(new Date(p[0] * 1000))),
       datasets: [
-        { label: 'Temperatura °C', data: pts.map(p => p[1]), borderColor: '#ff8a4c', backgroundColor: fade('255,138,76'),
+        { label: 'Collina °C', data: pts.map(p => ({ x: p[0] * 1000, y: p[1] })), borderColor: '#ff8a4c', backgroundColor: fade('255,138,76'),
           fill: true, tension: .35, pointRadius: pts.length < 30 ? 3 : 0, borderWidth: 2.5, yAxisID: 'y' },
-        { label: 'Umidità %', data: pts.map(p => p[2]), borderColor: '#8f7cff', borderDash: [4, 4],
+        { label: 'Centro (lago) °C', data: spts.map(p => ({ x: p[0] * 1000, y: p[1] })), borderColor: '#2dd4bf',
+          tension: .35, pointRadius: 0, borderWidth: 2, yAxisID: 'y' },
+        { label: 'Umidità collina %', data: pts.map(p => ({ x: p[0] * 1000, y: p[2] })), borderColor: '#8f7cff', borderDash: [4, 4],
           tension: .35, pointRadius: 0, borderWidth: 1.5, yAxisID: 'h' },
       ],
     },
-    options: { ...baseOpts, scales: {
-      x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } },
+    options: { ...baseOpts, interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      plugins: { ...baseOpts.plugins, tooltip: { callbacks: { title: i => hm(new Date(i[0].parsed.x)) } } }, scales: {
+      x: { type: 'linear', min: Date.parse(key + 'T00:00:00'), max: Date.parse(key + 'T00:00:00') + 864e5, grid: { display: false },
+           ticks: { stepSize: 3 * 3600e3, callback: v => hm(new Date(v)) } },
       y: { ticks: { callback: v => +v.toFixed(1) + '°' } },
       h: { position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + '%' } },
     } },
